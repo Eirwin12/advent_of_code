@@ -1,6 +1,6 @@
 // use crate::day1::get_input;
 
-mod day1;
+mod day2;
 // use crate::day1::{get_input, taak2, multiply_list};
 
 fn main() {
