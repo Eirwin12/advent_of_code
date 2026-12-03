@@ -1,12 +1,7 @@
-use std::fs;
+use std::{fs, println};
 
-pub fn get_input(path: &str) -> Vec<u32> {
-    let content = fs::read_to_string(path).expect("file does not exist");
-    let mut vector = Vec::new();
-    for lines in content.lines() {
-        vector.push(lines.parse().expect("this should be a number"));
-    }
-    vector
+pub fn get_input(path: &str) -> String {
+    fs::read_to_string(path).expect("file does not exist")
 }
 
 pub fn taak1(input: &str) -> u32{
@@ -31,6 +26,7 @@ pub fn taak1(input: &str) -> u32{
                 else {
                     huidige_positie = i;
                 }
+                println!("afstand: {afstand}")
             }
         }
     }
