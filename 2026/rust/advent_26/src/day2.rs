@@ -1,4 +1,4 @@
-use std::{fs, println};
+use std::fs;
 
 pub fn get_input(path: &str) -> String {
     fs::read_to_string(path).expect("file does not exist")
@@ -26,92 +26,116 @@ pub fn taak1(input: &str) -> u32{
                 else {
                     huidige_positie = i;
                 }
-                println!("afstand: {afstand}")
+                // println!("character is: {char}, positie is: {}", pattern[huidige_positie]);
+                // println!("afstand: {afstand}");
+                break;
             }
         }
     }
     afstand
 }
 
-// pub fn taak2(input: &Vec<u32>, aantaldingen: usize) -> Vec<u32> {
-//     let mut output: Vec<(u32, u32)> = vec![(0, u32::MAX);aantaldingen];
-//     let mut id: HashMap<&u32,u32> = HashMap::new();
-//     for number in input {
-//         let count = id.entry(number).or_insert(0);
-//         *count += 1;
-//     }
-//     let mut index = 0;
-//     for id in &id {
-//         //index wijst altijd naar de kleinste waarde dat nu opgeslagen is. 
-//         if *id.1 < output[index].1 {
-//             output[index].0 = **id.0;
-//             output[index].1 = *id.1;
-//             for i in 0..3 {
-//                 if output[i].1 > output[index].1 {
-//                     index = i;
-//                 }
-//             }
-//         }
-//     }
-//     // println!("{:?}", &id);
-//     // println!("{:?}", &output);
-//     return vec![output[0].0, output[1].0, output[2].0];
-// }
+use std::collections::HashMap;
+//splits taak2 in twee delen: rearange de string en dan calc de route (taak1)
+pub fn taak2(input: &str) -> String {
+    //patroon moet op de inverse volgorde gevolgd worden, maar 'r' moet wel als eerst. 
+    //'r' is de start, dus natuurlijk eerst 'r' checken. 
+    //om nu lengte 5 (en dan 6) te krijgen, moet de vorige letter gebruikt worden (dit geval 'v').
+    let reverse_pattern_r_first = ['r', 'v', 'b', 'g', 'y', 'o'];
+    let mut chars = HashMap::new();
+    //tel hoe veel letters aanwezig is. na alles getelt, maken we de nieuwe string (als vector?)
+    for char in input.chars() {
+        let count = chars.entry(char).or_insert(0);
+        *count += 1;
+    }
+    let mut string: Vec<char> = Vec::new();
+    for character in reverse_pattern_r_first {
+        if !chars.contains_key(&character) {
+            continue;
+        }
+        //nu zeker dat het char in de string zat
+        string.extend(vec![character; *chars.get(&character).unwrap()]);
+    }
+    // println!("{:?}", string);
+    string.into_iter().collect()
+}
 
 #[cfg(test)]
 mod tests {
-    use std::{assert_eq, println};
+    use std::assert_eq;
 
 use super::*;
 
-    // #[test]
-    // fn test_read_txt() {
-    //     let output = get_input("../testInputDay2.txt");//een aanmaken
-    //     let verwachte_output = [57, 57, 55, 57, 76, 78, 57, 45, 43, 78, 43, 76, 43, 78, 57, 45, 57, 76, 43, 43, 76];
-    //     for i in 0..verwachte_output.len() {
-    //         assert_eq!(output[i], verwachte_output[i]);
-    //     }
-    // }
+    #[test]
+    fn test_read_txt() {
+        let output = get_input("../testInputDay2.txt");//een aanmaken
+        assert_eq!(output, "vvvvvv");
+        //dit is eerder getest, maar test het wel nogmaals
+        let output = taak1(&output);
+        assert_eq!(output, 35);
+    }
 
     #[test]
-    fn test_uitgelegde_voorbeeld() {
+    fn test_uitgelegde_voorbeeld_t1() {
         let input = "obbvb";
         let verwachte_output: u32 = 16;
         let output = taak1(&input);
         assert_eq!(output, verwachte_output);
     }
     #[test]
-    fn test_uitgelegde_1() {
+    fn test_uitgelegde_1_t1() {
         let input = "roygbv";
         let verwachte_output: u32 = 11;
         let output = taak1(&input);
         assert_eq!(output, verwachte_output);
     }
     #[test]
-    fn test_uitgelegde_2() {
+    fn test_uitgelegde_2_t1() {
         let input = "vbgyor";
         let verwachte_output: u32 = 30;
         let output = taak1(&input);
         assert_eq!(output, verwachte_output);
     }
     #[test]
-    fn test_uitgelegde_3() {
+    fn test_uitgelegde_3_t1() {
         let input = "vvvvvv";
         let verwachte_output: u32 = 35;
         let output = taak1(&input);
         assert_eq!(output, verwachte_output);
     }
-    // #[test]
-    // fn test_taak2() {
-    //     let input =vec![57, 57, 55, 57, 76, 78, 57, 45, 43, 78, 43, 76, 43, 78, 57, 45, 57, 76, 43,43, 76];
-    //     let verwachte_output = [45, 78, 55];
-    //     let output = taak2(&input, 3);
-    //     println!("{:?}", output);
-    //     for verwachte_output in verwachte_output{
-    //         assert!(output.contains(&verwachte_output));
-    //     }
-    //     //hetzelfde functie als de eerste taak. hertesten just to be sure. 
-    //     let input = multiply_list(&output);
-    //     assert_eq!(input, 193050);
-    // }
+
+    #[test]
+    fn test_uitgelegde_voorbeeld_t2() {
+        let input = "rybryb";
+        let verwachte_output = "rrbbyy";
+        let output = taak2(&input);
+        assert_eq!(output, verwachte_output);
+        let verwachte_output = 32;
+        let output = taak1(&output);
+        assert_eq!(output, verwachte_output);
+    }
+    #[test]
+    fn test_uitgelegde_1_t2 () {
+        let input = "vrvbvg";
+        let verwachte_output = "rvvvbg";
+        let output = taak2(&input);
+        assert_eq!(output, verwachte_output);
+        let verwachte_output = 33;
+        let output = taak1(&output);
+        assert_eq!(output, verwachte_output);
+    }
+    #[test]
+    fn test_uitgelegde_2_t2() {
+        let input = "groovyyoyo";
+        let verwachte_output: u32 = 55;
+        let output = taak1(&taak2(input));
+        assert_eq!(output, verwachte_output);
+    }
+    #[test]
+    fn test_uitgelegde_3_t2() {
+        let input = "roygbvroygbvroygbv";
+        let verwachte_output: u32 = 103;
+        let output = taak1(&taak2(input));
+        assert_eq!(output, verwachte_output);
+    }
 }
