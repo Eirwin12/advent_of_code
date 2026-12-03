@@ -62,6 +62,60 @@ pub fn taak1(input: &Vec<&str>) -> u32{
     aantal_vierkanten
 }
 
+fn tweede_hashtag_vinden(input: &Vec<&str>, rij_number_eerste_hashtag: usize, index_eerste_hashtag: usize) -> Option<u32> {
+    let mut aantal_vierkanten = 0;
+    for rij_number in rij_number_eerste_hashtag..(input.len()-1) {
+        let start_index = if rij_number ==rij_number_eerste_hashtag {index_eerste_hashtag} else {0};
+        let mut index = 0;
+        for char in input[rij_number].chars() {
+            if rij_number == rij_number_eerste_hashtag && index <=start_index {
+                //index is nu eerder dan hashtag. alles ervoor is gecheckt, dus kan geskipt worden. 
+                index += 1;
+                continue;
+            }
+            if char == '#' {
+                //we hebben een '#' gevonden!! 
+                // als de '#' direct onder zit, dan is het al gecheckt (horizontale lijn eerst, dan verticaal)
+                if index == index_eerste_hashtag {
+                    index += 1;
+                    continue;
+                }
+                //bereken de twee andere punten. de vierkant kan alleen op 1 manier gemaakt worden met deze twee punten!
+                //de tweede manier kan niet, omdat alle punten erboven al bekeken zijn. 
+                let lengte = i32::try_from(index_eerste_hashtag).ok().unwrap() - i32::try_from(index).ok().unwrap();
+                //als lengte positief is, moet de derde punt (een na laagste punt) links zitten. 
+                //als lengte negatief is, moet de vierde punt rechts zitten. 
+                if lengte >0 {
+                    //punt zit rij number rechts en index nummer naar beneden (omgekeerde waardes als wanneer de tweede punt gevonden is).
+                    //dit zoek werk repeteert zichzelf. kan hiervan geen recursieve alg maken??
+                }
+            }
+        }
+    }
+    if aantal_vierkanten == 0 {
+        None
+    }
+    else {
+        Some(aantal_vierkanten)
+    }
+}
+
+pub fn taak2(input: &Vec<&str>) -> u32 {
+    //visualisatie van: https://www.reddit.com/r/adventofcode/comments/1yc3flh/2026_day_3_part_1_2_python_terminal_visualization/
+    //hielp heel erg voor een mogelijke oplossing. 
+    let mut aantal_vierkanten = 0;
+    for rij_number in 0..(input.len()-1) {
+        let mut index = 0;
+        for char in input[rij_number].chars() {
+            if char == '#' {
+                iets...
+            }
+            index += 1;
+        }
+    }
+    aantal_vierkanten
+}
+
 #[cfg(test)]
 mod tests {
     use std::assert_eq;
