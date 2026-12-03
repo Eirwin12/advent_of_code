@@ -18,50 +18,45 @@ pub fn taak1(input: &Vec<&str>) -> u32{
     let mut aantal_vierkanten = 0;
     //loop door de hele vector (behalve de laatste lijn)
     //laatste lijn is niet nodig, omdat een vierkant kan niet gemaakt worden op het laatste lijn (alleen twee hoeken)
-    for i in 0..input.len()-1 {
-        let mut hashtag_gezien = false;
-        let mut count = 0;
+    //println!("{} - 1", input.len());
+    for i in 0..(input.len()-1) {
+        let mut index_hashtag = Vec::new();
         let mut index = 0;
         for character in input[i].chars() {
-            if character == '#' && hashtag_gezien{
-                //nu checken count lagen laag of de hoeken gevonden kan worden
-                //huidige index + count geeft aan waar de lagere lijn moet zijn
-                let mut lower_count: usize = 0;
-                println!("huidige lijn: {i}\nhuidige index: {index}\nhuidige count: {count}");
-                if i+count < input.len() {
-                    for lower_line_char in input[i+count].chars() {
-                        if lower_count == (index - count) && lower_line_char != '#' {
-                            break;
-                        }
-                        if lower_count == index {
-                            if lower_line_char != '#' {
-                                break;
-                            }
-                            //vierkant gevonden!
-                            aantal_vierkanten += 1;
-                            println!("vierkant gevonden!");
-                            break;
-                        }
-                        lower_count +=1;
-                    }
-                }
-                //deze '#' kan ook gebruikt worden voor het volgende vierkant.
-                //alleen de count resetten. 
-                count = 1;
-                //pretty sure dat dit ook fout kan gaan. 
-                //als meest linker # twee keer gebruikt wordt voor dezelfde vierkant, dan is dit verkeerd. 
-            }
-            else if character == '#' && !hashtag_gezien{
-                //dit is de eerste # dat we nu hebben gezien
-                hashtag_gezien = true;
-                count += 1;
-            }
-            else if hashtag_gezien {
-                //we zijn binnen de vierkant, dus nu tellen!
-                count += 1;
+            if character == '#' {
+                index_hashtag.push(index);
             }
             index += 1;
-            //als we buiten de vierkant zitten, dan doen we niks
+        }
+        //ok, de vector heeft nu alle indexen waar een '#' gevonden kan worden.
+        //nu door dit vector itereren tot alle combi's bekeken zijn. 
+        if index_hashtag.len() <= 1 {
+            continue;
+        }
+        //println!("gevonden indexen op lijn {i}: {:?}", index_hashtag);
+        for voorwaarts_index in 0..index_hashtag.len() {
+            for achteruit_index in ((voorwaarts_index+1)..index_hashtag.len()).rev() {
+                let lengte = index_hashtag[achteruit_index] - index_hashtag[voorwaarts_index];
+                //als lengte + i (huidige index + de tak omlaag) langer is dan de vector, geen vierkant en mag door checken. 
+                if lengte + i >= input.len() {
+                    continue;
+                }
+                index = 0;
+                let mut hashtag_gezien = false;
+                //println!("{achteruit_index} - {voorwaarts_index} = {lengte}");
+                //println!("onderste lijn: {}", input[i + lengte]);
+                for char in input[i + lengte].chars() {
+                    if index == index_hashtag[voorwaarts_index] && char == '#' {
+                        hashtag_gezien = true;
+                    }
+                    if index == index_hashtag[achteruit_index] && hashtag_gezien && char == '#' {
+                        aantal_vierkanten += 1;
+                        //println!("vierkant gevonden bij index {voorwaarts_index} en {achteruit_index}");
+                        break;
+                    }
+                    index += 1;
+                }
+            }
         }
     }
     aantal_vierkanten
@@ -77,11 +72,10 @@ use super::*;
     fn test_read_txt() {
         let content = get_input("../testInputDay3.txt");
         let input = input_to_vector(&content);
-        let verwachte_input:Vec<&str> = vec!["#.#.#", ".....", "#.#.#", ".....", "#.#.#"];
+        let verwachte_input:Vec<&str> = vec!["#####", "#####", "#####", "#####", "#####"];
         assert_eq!(input, verwachte_input);
-        let verwachte_output: u32 = 5;
-        let input_vector = Vec::new();
-        let output = taak1(&input_vector);
+        let verwachte_output: u32 = 30;
+        let output = taak1(&input);
         assert_eq!(output, verwachte_output);
     }
 
