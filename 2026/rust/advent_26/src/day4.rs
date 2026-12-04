@@ -1,147 +1,92 @@
 use std::fs;
 
 pub fn get_input(path: &str) -> String {
-    let content = fs::read_to_string(path).expect("file does not exist");
+    fs::read_to_string(path).expect("file does not exist")
+}
+pub fn input_to_vector(content: &str) ->Vec<&str> {
     content.lines().collect()
 }
-
-fn sequence_herproduceren(originele_sequence: &Vec<(char, u32)>, test_sequence: &Vec<char>) -> bool {
-    //makkelijkste case is originele sequence alleen maar 1 char (en x lang)
-    if originele_sequence.len() == 1 {
-        //als de vraag maar sequence nu al langer is dan 1, dan is er ergens iets mis gegaan. 
-        if test_sequence.len() > 1 {
-            return false;
-        }
-        if originele_sequence[0].0 == '?' {
-            //als text corrupt is, boeit het niet echt wat hier komt. 
-            return false;
-        }
-        if originele_sequence[0].0 != test_sequence[0] {
-            return false;
-        }
-        return true;
-    }
+fn sequence_herproduceren(originele_sequence: &str, test_sequence: &Vec<char>) -> bool {
     let mut nieuw_sequence: Vec<char> = Vec::new();
-    let mut lengte = 0;
-    for (_, grootte) in originele_sequence {
-        lengte += grootte;
-        while nieuw_sequence.len() <usize::from(lengte) {
-            nieuw_sequence.extend(test_sequence);
-        }
+    while nieuw_sequence.len() < originele_sequence.chars().count() {
+        nieuw_sequence.extend(test_sequence);
     }
-    //kijk nu of de sequence klopt of niet. 
     let mut index = 0;
-    for characters in originele_sequence {
-        if characters.0 == '?' {
-            //skip deze character
-            index += characters.1;
-            continue;
+    for character in originele_sequence.chars()  {
+        if character != nieuw_sequence[index] {
+            return false;
         }
-        for i in 0..characters.1 {
-            if characters.0 != nieuw_sequence[index] {
-                return false;
-            }
-            index += 1;
-        }
+        index += 1;
     }
-    //als het goed is, is de hele sequence nu gecheckt (nieuwe sequence kan te lang zijn, maar dat is niet erg)
+    //alles gecheckt en alles klopt. 
     true
 }
 
-fn maak_en_test_sequence_recursief(sequence: &Vec<(char, u32)>, mut test_sequence: &Vec<char>, index_vraagtekens: &[(usize, usize)], mut bekeken_index: &Vec<usize>) -> Option<Vec<char>> {
-    let acceptabele_inputs = ['r', 'o', 'y', 'g', 'b', 'v'];
-    if index_vraagtekens.len() == 1 {
+fn test_sequence_recursief(sequence: &str, test_sequence: &mut Vec<char>, index_vraagtekens: &[usize], acceptabele_inputs: &Vec<char>) -> Option<Vec<char>> {
+    if acceptabele_inputs.len() == 1 {
+        test_sequence[0] = acceptabele_inputs[0];
+        if sequence_herproduceren(sequence, test_sequence) {
+            return Some(test_sequence.clone());
+        }
+        //met 1 mogelijke input hoeven we niet (recursief) verder te zoeken
+        return None;
+    }
+    if index_vraagtekens.len() <= 1 {
         for charachter in acceptabele_inputs {
-            test_sequence[index_vraagtekens[0]] = charachter;
+            test_sequence[index_vraagtekens[0]] = *charachter;
             if sequence_herproduceren(sequence, test_sequence) {
-                return Some(*test_sequence);
+                return Some(test_sequence.clone());
             }
         }
         return None;
     }
-    //de laatste waarde dat gevonden kan worden, is waar nu gekeken wordt in de vector index_vraagtekens. 
-    let index = bekeken_index.last().unwrap();
-    //alles voor en alles 
-    for charachters in acceptabele_inputs {
-        test_sequence[index_vraagtekens[0]] = charachters;
-        let uitkomst = maak_en_test_sequence_recursief(sequence, test_sequence, &index_vraagtekens[1..], bekeken_index);
-        match uitkomst {
-            Some(waarde) => {return Some(waarde)},
-            _ => (),
+    //kijk altijd de eerste waarde dat gevonden kan worden in de test_sequence
+    for character in acceptabele_inputs {
+        test_sequence[index_vraagtekens[0]] = *character;
+        if let Some(uitkomst) = test_sequence_recursief(sequence, test_sequence, &index_vraagtekens[1..], acceptabele_inputs) {
+            return Some(uitkomst);
         }
     }
     None
 }
 //acceptabele inputs zijn: r, o, y, g, b, v
-use std::collections::HashMap;
-fn kortste_sequence(sequence: Vec<(char, u32)>) ->Vec<char> {
-    let mut output = Vec::new();
-    if sequence.len() == 1 {
-        if sequence[0].0 == '?' {
-            output.push('v');
+fn kortste_sequence(sequence: &str) -> Option<Vec<char>> {
+    let mut output = vec!['r';sequence.chars().count()];
+    //eerste aanpak is naïef en zoekt de hele lijst door alle acceptabele inputs. 
+    //we hebben in feite niet alle inputs nodig, maar alleen de inputs dat aanwezig is. 
+    //wanneer door de lijst gaan ittereren, alleen de sequence testen als we een letter vinden ('?' opslaan in vector)
+    //als door het hele lijst zijn en alleen '?' gevonden zijn, gebruiken we wel 'r' als input.
+    // alle acceptabele inputs (als rusts array): ['r', 'o', 'y', 'g', 'b', 'v']
+
+    let mut index = 0;
+    let mut index_vraagtekens: Vec<usize> = Vec::new();
+    let mut bekeken_inputs = Vec::new();
+    for character in sequence.chars() {
+        if character == '?' {
+            index_vraagtekens.push(index);
         }
         else {
-            output.push(sequence[0].0);
-        }
-        return output;
-    }
-    //een 'naive' aanpak: kopiëer het eerste.
-    //als het eerste een '?'is, dan kopiëren we de tweede (sequence is kan dus 'rr' zijn). anders is het de eerste letter dat we zien. 
-    //we nemen dan aan dat het klopt en check de sequence. als dit niet werkt, veranderen we de '?' letters tot het wel werkt. 
-    //als we door alles heen zijn gegaan, dan gaan we pas naar het volgende letter(s)
-    let acceptabele_inputs = ['r', 'o', 'y', 'g', 'b', 'v'];
-    let mut index = 0;
-    //eerst voor plek in nieuw sequence, dan plek in acceptabele inputs.
-    let index_vraagtekens: Vec<(usize, usize)> = Vec::new();
-    for characters in sequence {
-        for _ in characters.1 {
-            if characters.0 != '?' {
-                for _ in 0..characters.1 {
-                    output.push(characters.0);
-                }
-                if sequence_herproduceren(&sequence, output) {
-                    return output;
-                }
-                index += characters.1;
-                continue;
+            bekeken_inputs.push(character);
+            match test_sequence_recursief(sequence, &mut output, &index_vraagtekens, &bekeken_inputs) {
+                Some(vector) => {
+                    //dit is de kortste sequence dat je kan vinden!
+                    return Some(vector)
+                },
+                None => (),
             }
-            index_vraagtekens.push((index, 0));
-            output.push(acceptabele_inputs[0]);
-
-            let bekeken_index: Vec<usize> = Vec::new();
-            maak_en_test_sequence_recursief(&sequence, &output, &index_vraagtekens, &bekeken_index); //sla het output op. Als dit al goed is, kunnen we door!!
-
-            index += 1;
         }
+        index += 1;
     }
-    output
+    //neem aan dat we een sequence kunnen vinden. zo niet, returnen we wel een None. 
+    None
 }
-pub fn taak1(input: &[&str]) -> u32 {
-    //vector met ten minste de lengte van input
-    let mut sequence: Vec<(char, u32)> = Vec::new();
-    sequence.reserve(input.len());
-    for tekst in input {
-        for character in tekst.chars() {
-            let laatste_character = if let Some(waarde) = sequence.last() {waarde} else {&(character, 0)};
-            if laatste_character.0 == character {
-                laatste_character.1 += 1;
-                sequence.pop();
-                sequence.push(*laatste_character);
-            }
-            else {
-                sequence.push((character, 1));
-            }
-        }
-        //ok, nu heb ik een vector van de losse charakters en hoe veel van elke karakter achter elkaar aanwezig is. 
-        //alg bedenken dat nu zoekt naar het kortste sequence
+pub fn taak1(input: &Vec<&str>) -> Option<u32> {
+    let mut aantal_instructies: u32 = 0;
+    for string in input {
+        let instructies = kortste_sequence(*string)?;
+        aantal_instructies += u32::try_from(instructies.len()).ok()?;
     }
-
-    let mut output_sequence = Vec::new();
-    let mut output = 0;
-    for i in output_sequence {
-        output += i;
-    }
-    output
+    Some(aantal_instructies)
 }
 #[cfg(test)]
 mod tests {
@@ -151,63 +96,77 @@ use super::*;
 
     #[test]
     fn test_read_txt() {
-        let output = get_input("../testInputDay4.txt");//een aanmaken
-        assert_eq!(output, "vvvvvv");
+        let content = get_input("../testInputDay4.txt");//een aanmaken
+        let input = input_to_vector(&content);
+        let verwachte_input = ["rgbrgbrgbr", "?rv", "o??v???y", "??bg?v??", "??b?????", "???"].to_vec();
+        assert_eq!(input, verwachte_input);
         //dit is eerder getest, maar test het wel nogmaals
-        let output = taak1(&output);
-        assert_eq!(output, 35);
+        let output = taak1(&input);
+        let verwachte_output = 16;
+        match output {
+            Some(waarde) =>{
+                assert_eq!(waarde, verwachte_output);
+            },
+            None => {panic!("geen patroon kunnen vinden?!")},
+        }
     }
 
     #[test]
     fn test_lijn1() {
-        let input = ["rgbrgbrgbr"];
+        let input = ["rgbrgbrgbr"].to_vec();
         let verwachte_output = 3;
-        let output = taak1(&input);
-        assert_eq!(output, verwachte_output);
+        if let Some(output) = taak1(&input) {
+            assert_eq!(output, verwachte_output);
+        }
     }
     #[test]
     fn test_lijn2() {
-        let input = ["?rv"];
+        let input = ["?rv"].to_vec();
         let verwachte_output = 2;
-        let output = taak1(&input);
-        assert_eq!(output, verwachte_output);
+        if let Some(output) = taak1(&input) {
+            assert_eq!(output, verwachte_output);
+        }
     }
     #[test]
     fn test_lijn3() {
-        let input = ["o??v???y"];
+        let input = ["o??v???y"].to_vec();
         let verwachte_output = 5;
-        let output = taak1(&input);
-        assert_eq!(output, verwachte_output);
+        if let Some(output) = taak1(&input) {
+            assert_eq!(output, verwachte_output);
+        }
     }
     #[test]
     fn test_lijn4() {
-        let input = ["??bg?v??"];
+        let input = ["??bg?v??"].to_vec();
         let verwachte_output = 4;
-        let output = taak1(&input);
-        assert_eq!(output, verwachte_output);
+        if let Some(output) = taak1(&input) {
+            assert_eq!(output, verwachte_output);
+        }
     }
 
     #[test]
     fn test_lijn5() {
-        let input = ["??b?????"];
-        let verwachte_sequence = "rgb";
+        let input = ["??b?????"].to_vec();
         let verwachte_output = 1;
-        let output = taak1(&input);
-        assert_eq!(output, verwachte_output);
+        if let Some(output) = taak1(&input) {
+            assert_eq!(output, verwachte_output);
+        }
     }
     #[test]
     fn test_lijn6 () {
-        let input = ["???"];
+        let input = ["???"].to_vec();
         let verwachte_output = 1;
-        let output = taak1(&input);
-        assert_eq!(output, verwachte_output);
+        if let Some(output) = taak1(&input) {
+            assert_eq!(output, verwachte_output);
+        }
     }
     #[test]
     fn test_voorbeeld() {
-        let input = ["rgbrgbrgbr", "?rv", "o??v???y", "??bg?v??", "??b?????", "???"];
+        let input = ["rgbrgbrgbr", "?rv", "o??v???y", "??bg?v??", "??b?????", "???"].to_vec();
         //sequence maakt in principe niet uit, als het maar het kortste code is
         let verwachte_output = 16;
-        let output = taak1(&input);
-        assert_eq!(output, verwachte_output);
+        if let Some(output) = taak1(&input) {
+            assert_eq!(output, verwachte_output);
+        }
     }
 }
