@@ -12,7 +12,6 @@ fn sequence_herproduceren(originele_sequence: &str, test_sequence: &Vec<char>) -
         nieuw_sequence.extend(test_sequence);
         // println!("sequence is geupdate naar: {:?}", nieuw_sequence);
     }
-    println!("originele sequence is: {:?}", originele_sequence);
     let mut index = 0;
     for character in originele_sequence.chars()  {
         if character != '?' && character != nieuw_sequence[index] {
@@ -27,6 +26,8 @@ fn sequence_herproduceren(originele_sequence: &str, test_sequence: &Vec<char>) -
 }
 
 fn test_sequence_recursief(sequence: &str, test_sequence: &mut Vec<char>, index_vraagtekens: &[usize], acceptabele_inputs: &Vec<char>) -> Option<Vec<char>> {
+    println!("bekeken indexen: {:?}", index_vraagtekens);
+    println!("test_seq is: {:?}", test_sequence);
     if acceptabele_inputs.len() == 1 {
         test_sequence[0] = acceptabele_inputs[0];
         if sequence_herproduceren(sequence, test_sequence) {
@@ -42,7 +43,7 @@ fn test_sequence_recursief(sequence: &str, test_sequence: &mut Vec<char>, index_
     }
     // println!("lengte van indexen: {}", index_vraagtekens.len());
     if index_vraagtekens.len() == 1 {
-        println!("mogelijke inputs: {:?}", acceptabele_inputs);
+        println!("originele sequence is: {:?}", sequence);
         for charachter in acceptabele_inputs {
             test_sequence[index_vraagtekens[0]] = *charachter;
             println!("test {:?}", test_sequence);
@@ -58,14 +59,17 @@ fn test_sequence_recursief(sequence: &str, test_sequence: &mut Vec<char>, index_
     //kijk altijd de eerste waarde dat gevonden kan worden in de test_sequence
     let mut uitkomst:Vec<char> = vec!['r';sequence.chars().count()];
     for character in acceptabele_inputs {
-        test_sequence[*index_vraagtekens.last().unwrap()] = *character;
-        if let Some(uitkomst_s) = test_sequence_recursief(sequence, test_sequence, &index_vraagtekens[..index_vraagtekens.len()-1], acceptabele_inputs) {
+        test_sequence[index_vraagtekens[0]] = *character;//.last().unwrap()                             //..index_vraagtekens.len()-1
+        if let Some(uitkomst_s) = test_sequence_recursief(sequence, test_sequence, &index_vraagtekens[1..], acceptabele_inputs) {
             if uitkomst_s.len() < uitkomst.len() {
                 uitkomst = uitkomst_s;
             }
         }
+        else {
+            println!("geen sequence op dit moment");
+        }
     }
-    if uitkomst.is_empty() {
+    if uitkomst == vec!['r';sequence.chars().count()] {
         println!("geen sequence kunnen vinden2");
         None
     }
@@ -90,6 +94,10 @@ fn kortste_sequence(sequence: &str) -> Option<Vec<char>> {
             bekeken_inputs.push(characters);
         }
     }
+    if bekeken_inputs.is_empty() {
+        bekeken_inputs.push('r');
+    }
+    println!("dit moet {} repeteren", sequence.chars().count());
     for character in sequence.chars() {
         println!("we kijken nu naar {character}");
         if character == '?' {
@@ -98,17 +106,20 @@ fn kortste_sequence(sequence: &str) -> Option<Vec<char>> {
         }
         else {
             //de laatste letter dat ik vind komt op het eind.
+            println!("we voegen '{character}' toe");
             output.push(character);
         }
         match test_sequence_recursief(sequence, &mut output, &index_vraagtekens, &bekeken_inputs) {
             Some(vector) => {
             //dit is de kortste sequence dat je kan vinden!
+            println!("toch een sequence kunnen vinden?, dit is: {:?}", vector);
             return Some(vector)
             },
             None => (),
         }
         index += 1;
     }
+    println!("wrm is hij hier?!");
     //neem aan dat we een sequence kunnen vinden. zo niet, returnen we wel een None. 
     None
 }
