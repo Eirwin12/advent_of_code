@@ -62,34 +62,96 @@ pub fn taak1(input: &Vec<&str>) -> u32{
     aantal_vierkanten
 }
 
+fn vind_hashtag(input: &Vec<&str>, rij: usize, index: usize) -> Option<bool> {
+    let mut temp_index = 0;
+    for character in input[rij].chars() {
+        if temp_index != index {
+            temp_index += 1;
+            continue;
+        }
+        if character == '#' {
+            return Some(true);
+        }
+        else {
+            return Some(false);
+        }
+    }
+    None
+}
+use std::collections::HashSet;
 fn tweede_hashtag_vinden(input: &Vec<&str>, rij_number_eerste_hashtag: usize, index_eerste_hashtag: usize) -> Option<u32> {
     let mut aantal_vierkanten = 0;
+    let mut bekeken_punten = HashSet::new();
     for rij_number in rij_number_eerste_hashtag..(input.len()-1) {
-        let start_index = if rij_number ==rij_number_eerste_hashtag {index_eerste_hashtag} else {0};
+        let start_index = if rij_number ==rij_number_eerste_hashtag {index_eerste_hashtag+1} else {0};
         let mut index = 0;
         for char in input[rij_number].chars() {
-            if rij_number == rij_number_eerste_hashtag && index <=start_index {
-                //index is nu eerder dan hashtag. alles ervoor is gecheckt, dus kan geskipt worden. 
+            if (start_index != 0 && index <=start_index) || (index == start_index) {
+                //index is nu eerder dan het eerste hashtag. alles ervoor is gecheckt, dus kan geskipt worden. 
                 index += 1;
                 continue;
             }
+
             if char == '#' {
-                //we hebben een '#' gevonden!! 
-                // als de '#' direct onder zit, dan is het al gecheckt (horizontale lijn eerst, dan verticaal)
-                if index == index_eerste_hashtag {
+                //kijk of we deze punt al hebben bekekn of niet. 
+                if bekeken_punten.contains(&(rij_number, index)) {
                     index += 1;
                     continue;
                 }
+                //we hebben een '#' gevonden!!
                 //bereken de twee andere punten. de vierkant kan alleen op 1 manier gemaakt worden met deze twee punten!
                 //de tweede manier kan niet, omdat alle punten erboven al bekeken zijn. 
-                let lengte = i32::try_from(index_eerste_hashtag).ok().unwrap() - i32::try_from(index).ok().unwrap();
+                let lengte_index = i32::try_from(index).ok().unwrap() - i32::try_from(index_eerste_hashtag).ok().unwrap();
+                let lengte_rij = i32::try_from(rij_number).ok().unwrap() - i32::try_from(rij_number_eerste_hashtag).ok().unwrap();
                 //als lengte positief is, moet de derde punt (een na laagste punt) links zitten. 
                 //als lengte negatief is, moet de vierde punt rechts zitten. 
-                if lengte >0 {
-                    //punt zit rij number rechts en index nummer naar beneden (omgekeerde waardes als wanneer de tweede punt gevonden is).
-                    //dit zoek werk repeteert zichzelf. kan hiervan geen recursieve alg maken??
+                let derde_hashtag_rij = if lengte_index < 0 {i32::try_from(index_eerste_hashtag).ok().unwrap() - lengte_index} else {i32::try_from(index_eerste_hashtag).ok().unwrap() + lengte_index};
+                let derde_hashtag_index = if lengte_index < 0 {i32::try_from(rij_number_eerste_hashtag).ok().unwrap() + lengte_rij} else {i32::try_from(rij_number_eerste_hashtag).ok().unwrap() - lengte_rij};
+                //sla deze derde punt op. we willen niet punten opnieuw tellen. 
+                bekeken_punten.insert((rij_number, index));
+                //derde hashtag moet wel binnen de grid vallen
+                if usize::from(derde_hashtag_rij) >= input.len() || derde_hashtag_index<0 || usize::from(derde_hashtag_index) >= input[derde_hashtag_rij].chars().count() {
+                    //buiten de grid, gwn door gaan
+                    index +=1;
+                    continue;
                 }
+                let uitkomst = vind_hashtag(input, usize::from(derde_hashtag_rij), usize::from(derde_hashtag_index));
+                if uitkomst == Some(false) || uitkomst == None {
+                    //geen punt gevonden
+                    index += 1;
+                    continue;
+                }
+                //doe hetzelfde, maar dan voor huidige index. geeft de vierde punt. ter controle, kan her berekenen vanuit de derde punt (omgekeerde logica dan dat hier staat.)
+                let vierde_hashtag_rij = if lengte_index < 0 {i32::try_from(index_eerste_hashtag).ok().unwrap() - lengte_index} else {i32::try_from(index).ok().unwrap() + lengte_index};
+                let vierde_hashtag_index = if lengte_index < 0 {i32::try_from(rij_number_eerste_hashtag).ok().unwrap() + lengte_rij} else {i32::try_from(rij_number).ok().unwrap() - lengte_rij};
+                if (lengte_index < 0 && vierde_hashtag_index != derde_hashtag_index - lengte_rij) || (lengte_index > 0 && vierde_hashtag_index != derde_hashtag_index + lengte_rij) {
+                    //punt is verkeerd op de een of ander manier
+                    println!("beredenering is verkeerd?!");
+                    index += 1;
+                    continue;
+                }
+                if (lengte_index < 0 && vierde_hashtag_rij != derde_hashtag_rij + lengte_index) || (lengte_index > 0 && vierde_hashtag_rij != derde_hashtag_rij - lengte_rij) {
+                    //punt is verkeerd op de een of ander manier
+                    println!("beredenering is verkeerd?!");
+                    index += 1;
+                    continue;
+                }
+                //zelfde stappen voor de vierde punt: controle binnen grid end dan vinden.
+                if usize::from(vierde_hashtag_rij) >= input.len() || vierde_hashtag_index<0 || usize::from(vierde_hashtag_index) >= input[vierde_hashtag_rij].chars().count() {
+                    //buiten de grid, gwn door gaan
+                    index +=1;
+                    continue;
+                }
+                let uitkomst = vind_hashtag(input, usize::from(derde_hashtag_rij), usize::from(derde_hashtag_index));
+                if uitkomst == Some(false) || uitkomst == None {
+                    //geen punt gevonden
+                    index += 1;
+                    continue;
+                }
+                //nu definitief een vierkant gevonden!!
+                aantal_vierkanten += 1;
             }
+            index += 1;
         }
     }
     if aantal_vierkanten == 0 {
@@ -108,7 +170,9 @@ pub fn taak2(input: &Vec<&str>) -> u32 {
         let mut index = 0;
         for char in input[rij_number].chars() {
             if char == '#' {
-                iets...
+                if let Some(vierkanten) = tweede_hashtag_vinden(input, rij_number, index){
+                    aantal_vierkanten += vierkanten;
+                }
             }
             index += 1;
         }
