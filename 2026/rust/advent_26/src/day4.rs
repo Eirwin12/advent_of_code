@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, println};
 
 pub fn get_input(path: &str) -> String {
     fs::read_to_string(path).expect("file does not exist")
@@ -10,15 +10,19 @@ fn sequence_herproduceren(originele_sequence: &str, test_sequence: &Vec<char>) -
     let mut nieuw_sequence: Vec<char> = Vec::new();
     while nieuw_sequence.len() < originele_sequence.chars().count() {
         nieuw_sequence.extend(test_sequence);
+        // println!("sequence is geupdate naar: {:?}", nieuw_sequence);
     }
+    println!("originele sequence is: {:?}", originele_sequence);
     let mut index = 0;
     for character in originele_sequence.chars()  {
-        if character != nieuw_sequence[index] {
+        if character != '?' && character != nieuw_sequence[index] {
+            // println!("vanaf {:?} is de sequence verkeerd", nieuw_sequence[0..(index+1)].to_vec());
             return false;
         }
         index += 1;
     }
     //alles gecheckt en alles klopt. 
+    println!("de sequence: {:?} heeft gewerkt", nieuw_sequence[0..index].to_vec());
     true
 }
 
@@ -31,27 +35,47 @@ fn test_sequence_recursief(sequence: &str, test_sequence: &mut Vec<char>, index_
         //met 1 mogelijke input hoeven we niet (recursief) verder te zoeken
         return None;
     }
-    if index_vraagtekens.len() <= 1 {
+    if index_vraagtekens.len() == 0 {
+        //we hebben alleen letters tegen gekomen, dus we kunnen gelijk checken!
+        //als het goed is, is alle letters al ingevuld (buiten deze functie), dus geen recursie, maar gelijk checken. 
+        return if sequence_herproduceren(sequence, test_sequence) {Some(test_sequence.clone())} else {None};
+    }
+    // println!("lengte van indexen: {}", index_vraagtekens.len());
+    if index_vraagtekens.len() == 1 {
+        println!("mogelijke inputs: {:?}", acceptabele_inputs);
         for charachter in acceptabele_inputs {
             test_sequence[index_vraagtekens[0]] = *charachter;
+            println!("test {:?}", test_sequence);
             if sequence_herproduceren(sequence, test_sequence) {
+                println!("geef de {:?} door", test_sequence);
+                // println!("sequence: {:?} heeft gewerkt", test_sequence);
                 return Some(test_sequence.clone());
             }
         }
+        println!("geen sequence kunnen vinden1");
         return None;
     }
     //kijk altijd de eerste waarde dat gevonden kan worden in de test_sequence
+    let mut uitkomst:Vec<char> = vec!['r';sequence.chars().count()];
     for character in acceptabele_inputs {
-        test_sequence[index_vraagtekens[0]] = *character;
-        if let Some(uitkomst) = test_sequence_recursief(sequence, test_sequence, &index_vraagtekens[1..], acceptabele_inputs) {
-            return Some(uitkomst);
+        test_sequence[*index_vraagtekens.last().unwrap()] = *character;
+        if let Some(uitkomst_s) = test_sequence_recursief(sequence, test_sequence, &index_vraagtekens[..index_vraagtekens.len()-1], acceptabele_inputs) {
+            if uitkomst_s.len() < uitkomst.len() {
+                uitkomst = uitkomst_s;
+            }
         }
     }
-    None
+    if uitkomst.is_empty() {
+        println!("geen sequence kunnen vinden2");
+        None
+    }
+    else {
+        Some(uitkomst)
+    }
 }
 //acceptabele inputs zijn: r, o, y, g, b, v
 fn kortste_sequence(sequence: &str) -> Option<Vec<char>> {
-    let mut output = vec!['r';sequence.chars().count()];
+    let mut output = Vec::new();
     //eerste aanpak is naïef en zoekt de hele lijst door alle acceptabele inputs. 
     //we hebben in feite niet alle inputs nodig, maar alleen de inputs dat aanwezig is. 
     //wanneer door de lijst gaan ittereren, alleen de sequence testen als we een letter vinden ('?' opslaan in vector)
@@ -61,19 +85,27 @@ fn kortste_sequence(sequence: &str) -> Option<Vec<char>> {
     let mut index = 0;
     let mut index_vraagtekens: Vec<usize> = Vec::new();
     let mut bekeken_inputs = Vec::new();
+    for characters in sequence.chars() {
+        if characters != '?' && !bekeken_inputs.contains(&characters) {
+            bekeken_inputs.push(characters);
+        }
+    }
     for character in sequence.chars() {
+        println!("we kijken nu naar {character}");
         if character == '?' {
             index_vraagtekens.push(index);
+            output.push('r');
         }
         else {
-            bekeken_inputs.push(character);
-            match test_sequence_recursief(sequence, &mut output, &index_vraagtekens, &bekeken_inputs) {
-                Some(vector) => {
-                    //dit is de kortste sequence dat je kan vinden!
-                    return Some(vector)
-                },
-                None => (),
-            }
+            //de laatste letter dat ik vind komt op het eind.
+            output.push(character);
+        }
+        match test_sequence_recursief(sequence, &mut output, &index_vraagtekens, &bekeken_inputs) {
+            Some(vector) => {
+            //dit is de kortste sequence dat je kan vinden!
+            return Some(vector)
+            },
+            None => (),
         }
         index += 1;
     }
