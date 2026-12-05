@@ -9,11 +9,13 @@ fn main() {
     let input = day4::  input_to_string(&content);
     let now = Instant::now();
     {
-        let output = day4::taak2(&input);
-        match output {
-            Some(v) =>{println!("{v}")},
-            _ => {println!("er gaat nog iets fout!!")},
-        }
+        // let output = day4::taak2(&input);
+        // match output {
+        //     Some(v) =>{println!("{v}")},
+        //     _ => {println!("er gaat nog iets fout!!")},
+        // }
+        let output = day4::strings_overlappen(&input);
+        println!("{output}");
     }
     let elapsed = now.elapsed();
     println!("tijd dat nodig was voor deze functie: {:.2?}", elapsed);

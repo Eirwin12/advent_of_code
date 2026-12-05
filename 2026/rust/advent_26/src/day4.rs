@@ -7,8 +7,8 @@ pub fn input_to_vector(content: &str) ->Vec<&str> {
     content.lines().collect()
 }
 pub fn input_to_string(content: &str) -> String {
-    content.replace("\n", "")
-
+    let content = content.replace("\n", "");
+    content.replace("\r", "")
 }
 fn sequence_herproduceren(originele_sequence: &str, test_sequence: &Vec<char>) -> bool {
     let mut nieuw_sequence: Vec<char> = Vec::new();
@@ -150,6 +150,48 @@ pub fn taak2(input: &str) -> Option<u32>{
 
 }
 
+
+pub fn strings_overlappen(input: &str) -> u32 {
+    'outer: for stap_grootte in 1..input.chars().count()-1 {
+        let mut sequence = input.chars().take(stap_grootte).collect::<Vec<char>>();
+        //nu heb ik de eerste 'stap_grootte' aantal charakters. loop nu door de hele string door en kijk of er overlap is
+        let mut index_sequence = 0;
+        let mut nieuw_sequence = Vec::new();
+
+        for charakters in input.chars() {
+            if sequence[index_sequence] == charakters {
+                nieuw_sequence.push(charakters);
+            }
+            else if charakters != '?' && sequence[index_sequence] != '?' {
+                //de letter in sequence is al bezet!. continue naar de volgende iteratie, omdat een patroon hiervan niet meer mogelijk is. 
+                continue 'outer; 
+            }
+            //de enige 'cases' dat over zijn, zijn dat charakter een '?' is of de sequence een '?' heeft. 
+            //de karakter dat niet '?' moet opgeslagen worden!
+            else {
+                nieuw_sequence.push(if charakters == '?' {sequence[index_sequence]} else {charakters});
+            }
+            if index_sequence + 1 >= sequence.len() {
+                index_sequence = 0;
+                sequence = nieuw_sequence;
+                nieuw_sequence = Vec::new();
+            }
+            else {
+                index_sequence += 1;
+            }
+            // println!("sequence: {:?}\nnieuw sequence: {:?}", sequence, nieuw_sequence);
+        }
+        //als ik natuurlijk uit de loop ben gekomen, betekent dit dat ik een patroon heb dat over het hele string geplaatst kan worden. 
+        //kan misschien '?' hebben, maar dat boeit niet, wat telt is dat een patroon gevonden is
+        
+        //moet nog wel iets vinden om de nieuwe sequence (heeft nog mogelijk nieuwe data) en originele sequence combineren.
+        //eigenlijk, is niet nodig! we hebben de lengte al!!
+        return u32::try_from(stap_grootte).ok().unwrap();
+    }
+    //als echt alle stappen bekeken is (behalve de laatste), dan betekent het dat er geen kortere patronen aanwezig is. return de volledige lengte van de input
+    u32::try_from(input.chars().count()).ok().unwrap()
+}
+
 #[cfg(test)]
 mod tests {
     use std::assert_eq;
@@ -180,6 +222,13 @@ use super::*;
         if let Some(output) = taak1(&input) {
             assert_eq!(output, verwachte_output);
         }
+    }
+    #[test]
+    fn test_lijn1_nieuw() {
+        let input = "rgbrgbrgbr";
+        let verwachte_output = 3;
+        let output = strings_overlappen(input);
+        assert_eq!(output, verwachte_output);
     }
     #[test]
     fn test_lijn2() {
@@ -255,11 +304,10 @@ b?g??
     #[test]
     fn test_long_string() {
         let input = "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r";
-        let nieuw_input = input_to_string(input);
+        // let nieuw_input = input_to_string(input);
         let verwachte_output = 16;
-        if let Some(output) = taak2(input) {
-            assert_eq!(output, verwachte_output);
-        }
+        let output = strings_overlappen(input);
+        assert_eq!(output, verwachte_output);
     }
    
 }
