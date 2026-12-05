@@ -1,4 +1,4 @@
-use std::{fs, println};
+use std::{fs};
 
 pub fn get_input(path: &str) -> String {
     fs::read_to_string(path).expect("file does not exist")
@@ -6,28 +6,32 @@ pub fn get_input(path: &str) -> String {
 pub fn input_to_vector(content: &str) ->Vec<&str> {
     content.lines().collect()
 }
+pub fn input_to_string(content: &str) -> String {
+    content.replace("\n", "")
+
+}
 fn sequence_herproduceren(originele_sequence: &str, test_sequence: &Vec<char>) -> bool {
     let mut nieuw_sequence: Vec<char> = Vec::new();
     while nieuw_sequence.len() < originele_sequence.chars().count() {
         nieuw_sequence.extend(test_sequence);
-        // println!("sequence is geupdate naar: {:?}", nieuw_sequence);
+        // //println!("sequence is geupdate naar: {:?}", nieuw_sequence);
     }
     let mut index = 0;
     for character in originele_sequence.chars()  {
         if character != '?' && character != nieuw_sequence[index] {
-            // println!("vanaf {:?} is de sequence verkeerd", nieuw_sequence[0..(index+1)].to_vec());
+            // //println!("vanaf {:?} is de sequence verkeerd", nieuw_sequence[0..(index+1)].to_vec());
             return false;
         }
         index += 1;
     }
     //alles gecheckt en alles klopt. 
-    println!("de sequence: {:?} heeft gewerkt", nieuw_sequence[0..index].to_vec());
+    //println!("de sequence: {:?} heeft gewerkt", nieuw_sequence[0..index].to_vec());
     true
 }
 
 fn test_sequence_recursief(sequence: &str, test_sequence: &mut Vec<char>, index_vraagtekens: &[usize], acceptabele_inputs: &Vec<char>) -> Option<Vec<char>> {
-    println!("bekeken indexen: {:?}", index_vraagtekens);
-    println!("test_seq is: {:?}", test_sequence);
+    //println!("bekeken indexen: {:?}", index_vraagtekens);
+    //println!("test_seq is: {:?}", test_sequence);
     if acceptabele_inputs.len() == 1 {
         test_sequence[0] = acceptabele_inputs[0];
         if sequence_herproduceren(sequence, test_sequence) {
@@ -41,19 +45,19 @@ fn test_sequence_recursief(sequence: &str, test_sequence: &mut Vec<char>, index_
         //als het goed is, is alle letters al ingevuld (buiten deze functie), dus geen recursie, maar gelijk checken. 
         return if sequence_herproduceren(sequence, test_sequence) {Some(test_sequence.clone())} else {None};
     }
-    // println!("lengte van indexen: {}", index_vraagtekens.len());
+    // //println!("lengte van indexen: {}", index_vraagtekens.len());
     if index_vraagtekens.len() == 1 {
-        println!("originele sequence is: {:?}", sequence);
+        //println!("originele sequence is: {:?}", sequence);
         for charachter in acceptabele_inputs {
             test_sequence[index_vraagtekens[0]] = *charachter;
-            println!("test {:?}", test_sequence);
+            //println!("test {:?}", test_sequence);
             if sequence_herproduceren(sequence, test_sequence) {
-                println!("geef de {:?} door", test_sequence);
-                // println!("sequence: {:?} heeft gewerkt", test_sequence);
+                //println!("geef de {:?} door", test_sequence);
+                // //println!("sequence: {:?} heeft gewerkt", test_sequence);
                 return Some(test_sequence.clone());
             }
         }
-        println!("geen sequence kunnen vinden1");
+        //println!("geen sequence kunnen vinden1");
         return None;
     }
     //kijk altijd de eerste waarde dat gevonden kan worden in de test_sequence
@@ -66,11 +70,11 @@ fn test_sequence_recursief(sequence: &str, test_sequence: &mut Vec<char>, index_
             }
         }
         else {
-            println!("geen sequence op dit moment");
+            //println!("geen sequence op dit moment");
         }
     }
     if uitkomst == vec!['r';sequence.chars().count()] {
-        println!("geen sequence kunnen vinden2");
+        //println!("geen sequence kunnen vinden2");
         None
     }
     else {
@@ -97,40 +101,55 @@ fn kortste_sequence(sequence: &str) -> Option<Vec<char>> {
     if bekeken_inputs.is_empty() {
         bekeken_inputs.push('r');
     }
-    println!("dit moet {} repeteren", sequence.chars().count());
+    //println!("dit moet {} repeteren", sequence.chars().count());
     for character in sequence.chars() {
-        println!("we kijken nu naar {character}");
+        //println!("we kijken nu naar {character}");
         if character == '?' {
             index_vraagtekens.push(index);
             output.push('r');
         }
         else {
             //de laatste letter dat ik vind komt op het eind.
-            println!("we voegen '{character}' toe");
+            //println!("we voegen '{character}' toe");
             output.push(character);
         }
         match test_sequence_recursief(sequence, &mut output, &index_vraagtekens, &bekeken_inputs) {
             Some(vector) => {
             //dit is de kortste sequence dat je kan vinden!
-            println!("toch een sequence kunnen vinden?, dit is: {:?}", vector);
+            //println!("toch een sequence kunnen vinden?, dit is: {:?}", vector);
             return Some(vector)
             },
             None => (),
         }
         index += 1;
     }
-    println!("wrm is hij hier?!");
+    // println!("sequence {:?} kan niet gevonden worden", sequence);
     //neem aan dat we een sequence kunnen vinden. zo niet, returnen we wel een None. 
     None
 }
 pub fn taak1(input: &Vec<&str>) -> Option<u32> {
     let mut aantal_instructies: u32 = 0;
     for string in input {
-        let instructies = kortste_sequence(*string)?;
-        aantal_instructies += u32::try_from(instructies.len()).ok()?;
+        let instructies = kortste_sequence(*string);
+        match instructies {
+            Some(aantal) => aantal_instructies += u32::try_from(aantal.len()).ok()?,
+            //als we het niet kunnen vinden, dan is de gevonden pad wel de kortste sequence. 
+            _ => aantal_instructies += u32::try_from(string.chars().count()).ok()?,
+        }
     }
     Some(aantal_instructies)
 }
+
+pub fn taak2(input: &str) -> Option<u32>{
+    let instructies = kortste_sequence(input);
+    match instructies {
+        Some(aantal) => Some(u32::try_from(aantal.len()).ok()?),
+        //als we het niet kunnen vinden, dan is de gevonden pad wel de kortste sequence. 
+        _ => Some(u32::try_from(input.chars().count()).ok()?),
+    }
+
+}
+
 #[cfg(test)]
 mod tests {
     use std::assert_eq;
@@ -212,4 +231,35 @@ use super::*;
             assert_eq!(output, verwachte_output);
         }
     }
+    #[test]
+    fn test_combine_string() {
+        let input = "rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r";
+        println!("{:?}", input);
+        let nieuw_input = input_to_string(input);
+        assert_eq!(nieuw_input, "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r");
+        }
+
+    #[test]
+    fn test_long_string() {
+        let input = "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r";
+        let nieuw_input = input_to_string(input);
+        let verwachte_output = 16;
+        if let Some(output) = taak2(input) {
+            assert_eq!(output, verwachte_output);
+        }
+    }
+   
 }
