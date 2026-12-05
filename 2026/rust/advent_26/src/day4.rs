@@ -151,7 +151,7 @@ pub fn taak2(input: &str) -> Option<u32>{
 }
 
 
-pub fn strings_overlappen(input: &str) -> u32 {
+pub fn taak2_it(input: &str) -> u32 {
     'outer: for stap_grootte in 1..input.chars().count()-1 {
         let mut sequence = input.chars().take(stap_grootte).collect::<Vec<char>>();
         //nu heb ik de eerste 'stap_grootte' aantal charakters. loop nu door de hele string door en kijk of er overlap is
@@ -163,7 +163,7 @@ pub fn strings_overlappen(input: &str) -> u32 {
                 nieuw_sequence.push(charakters);
             }
             else if charakters != '?' && sequence[index_sequence] != '?' {
-                //de letter in sequence is al bezet!. continue naar de volgende iteratie, omdat een patroon hiervan niet meer mogelijk is. 
+                //de letter in sequence is al bezet! door naar de volgende iteratie, omdat een patroon hiervan niet meer mogelijk is. 
                 continue 'outer; 
             }
             //de enige 'cases' dat over zijn, zijn dat charakter een '?' is of de sequence een '?' heeft. 
@@ -182,13 +182,9 @@ pub fn strings_overlappen(input: &str) -> u32 {
             // println!("sequence: {:?}\nnieuw sequence: {:?}", sequence, nieuw_sequence);
         }
         //als ik natuurlijk uit de loop ben gekomen, betekent dit dat ik een patroon heb dat over het hele string geplaatst kan worden. 
-        //kan misschien '?' hebben, maar dat boeit niet, wat telt is dat een patroon gevonden is
-        
-        //moet nog wel iets vinden om de nieuwe sequence (heeft nog mogelijk nieuwe data) en originele sequence combineren.
-        //eigenlijk, is niet nodig! we hebben de lengte al!!
         return u32::try_from(stap_grootte).ok().unwrap();
     }
-    //als echt alle stappen bekeken is (behalve de laatste), dan betekent het dat er geen kortere patronen aanwezig is. return de volledige lengte van de input
+    //als echt alle stappen bekeken is, dan betekent het dat er geen kortere patronen aanwezig is. return de volledige lengte van de input
     u32::try_from(input.chars().count()).ok().unwrap()
 }
 
