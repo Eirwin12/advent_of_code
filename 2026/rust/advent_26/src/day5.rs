@@ -65,10 +65,10 @@ impl Dag5 {
         xs
     }
 
-    fn instructies_uitvoeren(&self, uit_te_voeren_instr: &Vec<InstructieUitvoeren>) -> u32{
+    fn instructies_uitvoeren(&self, uit_te_voeren_instr: &Vec<InstructieUitvoeren>, start: u32) -> u32{
         println!("uit te voeren instructies: {:?}", uit_te_voeren_instr);
 
-        let mut uitkomst = 0;
+        let mut uitkomst = start;
         for instructie in uit_te_voeren_instr {
             // println!("instructie: {:?}", instructie);
             match instructie {
@@ -129,7 +129,7 @@ impl Dag5 {
                 for instructie in &structure.instructies {
                     if let InstructieUitvoeren::Getal(_) = instructie {
                         lijst_instructies.push(*instructie);
-                        let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies);
+                        let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies, structure.start_nummer);
                         if gezien_uitkomst.insert(temp) {
                             uitkomst+= temp;
                         }
@@ -141,7 +141,7 @@ impl Dag5 {
                             continue;
                         }
                         lijst_instructies.push(*instructie);
-                        let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies);
+                        let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies, structure.start_nummer);
                         if gezien_uitkomst.insert(temp) {
                             uitkomst+= temp;
                         }
@@ -156,7 +156,7 @@ impl Dag5 {
             else if bekeken_index == max_lengte-1 {
                 for instructie in &structure.instructies {
                     lijst_instructies.push(*instructie);
-                    let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies);
+                    let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies, structure.start_nummer);
                     if gezien_uitkomst.insert(temp) {
                         uitkomst += temp;
                     }
@@ -166,7 +166,7 @@ impl Dag5 {
             else {
                 for instructie in &structure.instructies {
                     lijst_instructies.push(*instructie);
-                    let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies);
+                    let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies, structure.start_nummer);
                     if gezien_uitkomst.insert(temp) {
                         uitkomst += temp;
                     }
@@ -193,47 +193,37 @@ impl Dag5 {
     }
 
     pub fn taak2(&self, max_digits: u32) -> u32 {
-        fn inner(structure: &Dag5, mut lijst_instructies: &mut Vec<InstructieUitvoeren>, gezien_uitkomst: &mut HashSet<u32>, max_digits: u32) ->u32 {
-            let mut uitkomst = structure.start_nummer;
-            if lijst_instructies.is_empty() {
-                //bijna onmogelijk om met het eerste instructie de max te bereiken
-                for instructie in &structure.instructies {
-                    lijst_instructies.push(*instructie);
-                    let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies);
-                    if !gezien_uitkomst.insert(temp) {
-                        continue;
-                    }
-                    uitkomst += inner(structure, &mut lijst_instructies, gezien_uitkomst, max_digits);
-                    lijst_instructies.pop();
-                }
+        let mut gezien_uitkomst: Vec<u32> = Vec::new();
+        gezien_uitkomst.push(0);
+        //eerste loop om de set te vullen
+        for instructie in &self.instructies {
+            let temp = self.instructies_uitvoeren(&vec![*instructie], self.start_nummer);
+            if !gezien_uitkomst.contains(&temp) {
+                gezien_uitkomst.push(temp);
             }
-            else {
-                for instructie in &structure.instructies {
-                    lijst_instructies.push(*instructie);
-                    let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies);
-                    if Dag5::splits_nummers(temp as usize, 10).len() >= max_digits as usize {
-                        //als we meer digits hebben dan dat we kunnen zien, kunnen we dit instructie skippen. 
-                        lijst_instructies.pop();
-                    }
-                    else if gezien_uitkomst.insert(temp){
-                        uitkomst+= temp;
-                    }
-                    uitkomst += inner(structure, lijst_instructies, gezien_uitkomst, max_digits);
-                    lijst_instructies.pop();
-                }
-            }
-            println!("{:?}", gezien_uitkomst);
-            // let mut ander_som = 0;
-            // for i in gezien_uitkomst.iter() {
-            //     ander_som += i;
-            // }
-            // println!("{ander_som}");
-            uitkomst
         }
-        let mut gezien_uitkomst: HashSet<u32> = HashSet::new();
-        gezien_uitkomst.insert(0);
-        let mut lijst_instructies: Vec<InstructieUitvoeren> = Vec::new();
-        inner(&self, &mut lijst_instructies, &mut gezien_uitkomst, max_digits)
+        let mut index = 0;
+        loop {
+            for instructie in &self.instructies {
+                let temp = self.instructies_uitvoeren(&vec![*instructie], gezien_uitkomst[index]);
+                if gezien_uitkomst.contains(&temp) {
+                    continue;
+                }
+                else if Dag5::splits_nummers(temp as usize, 10).len() > max_digits as usize{
+                    continue;
+                }
+                gezien_uitkomst.push(temp);
+            }
+            index += 1;
+            if index >= gezien_uitkomst.len() {
+                break;
+            }
+        }
+        let mut uitkomst = 0;
+        for nummer in gezien_uitkomst {
+            uitkomst += nummer;
+        }
+        uitkomst
     }
 }
 
@@ -285,17 +275,17 @@ use super::*;
     fn test_methods() {
         let mut input = Dag5 {input: "".to_string(), instructies: Vec::new(), start_nummer: 0};
         input.vul_instructies();
-        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Getal(9)]);
+        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Getal(9)], 0);
         assert_eq!(output, 99);
-        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Octaal, InstructieUitvoeren::Backspace]);
+        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Octaal, InstructieUitvoeren::Backspace], 0);
         assert_eq!(output, 1);
-        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Delen(2), InstructieUitvoeren::Vermenigvuldigen(9)]);
+        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Delen(2), InstructieUitvoeren::Vermenigvuldigen(9)], 0);
         assert_eq!(output, 36);
-        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Octaal, InstructieUitvoeren::Getal(9)]);
+        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Octaal, InstructieUitvoeren::Getal(9)], 0);
         assert_eq!(output, 119);
-        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Octaal]);
+        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Octaal], 0);
         assert_eq!(output, 11);
-        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Vermenigvuldigen(9), InstructieUitvoeren::Vervangen(1, 9)]);
+        let output = input.instructies_uitvoeren(&vec![InstructieUitvoeren::Getal(9), InstructieUitvoeren::Vermenigvuldigen(9), InstructieUitvoeren::Vervangen(1, 9)], 0);
         assert_eq!(output, 89);
     }
 }
