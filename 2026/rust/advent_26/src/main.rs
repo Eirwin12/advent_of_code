@@ -19,7 +19,7 @@ fn main() {
     //     println!("{output}");
     // }
     input.vul_instructies();
-    let output = input.taak1();
+    let output = input.taak2(5);
     let elapsed = now.elapsed();
     println!("output: {output}\ntijd dat nodig was voor deze functie: {:.2?}", elapsed);
     // println!("niks werkt nog!");

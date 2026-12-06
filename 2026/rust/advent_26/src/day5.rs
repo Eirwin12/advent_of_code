@@ -211,7 +211,7 @@ impl Dag5 {
                 for instructie in &structure.instructies {
                     lijst_instructies.push(*instructie);
                     let temp = Dag5::instructies_uitvoeren(&structure, &mut lijst_instructies);
-                    if Dag5::splits_nummers(usize::from(temp), 10).len() >= usize::from(max_digits) {
+                    if Dag5::splits_nummers(temp as usize, 10).len() >= max_digits as usize {
                         //als we meer digits hebben dan dat we kunnen zien, kunnen we dit instructie skippen. 
                         lijst_instructies.pop();
                     }
@@ -233,7 +233,7 @@ impl Dag5 {
         let mut gezien_uitkomst: HashSet<u32> = HashSet::new();
         gezien_uitkomst.insert(0);
         let mut lijst_instructies: Vec<InstructieUitvoeren> = Vec::new();
-        inner(&self, &mut lijst_instructies, &mut gezien_uitkomst, 5)
+        inner(&self, &mut lijst_instructies, &mut gezien_uitkomst, max_digits)
     }
 }
 
@@ -269,6 +269,15 @@ use super::*;
         assert_eq!(input.instructies, verwachte_instructies);
         let output = input.taak1();
         let verwachte_output: u32 = 4268;
+        assert_eq!(output, verwachte_output);
+    }
+
+    #[test]
+    fn test_taak2() {
+        let mut input =Dag5 {input: "[9] [*9] [/2] [1->9] [oct] [bksp]".to_string(), instructies: Vec::new(), start_nummer: 0};
+        input.vul_instructies();
+        let output = input.taak2(5);
+        let verwachte_output: u32 = 35332647;
         assert_eq!(output, verwachte_output);
     }
     
