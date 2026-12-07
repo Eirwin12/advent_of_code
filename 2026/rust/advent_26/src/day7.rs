@@ -65,22 +65,220 @@ pub fn taak1(input: &Vec<&str>, eind_woord: &str) -> Option<(i32, i32)> {
     None
 }
 
-pub fn taak2(input: &Vec<&str>, eind_woord: &str) -> Option<(i32, i32)> {
+use std::collections::HashMap;
 
-    //idk, denk niet dat dit werkt. mijn brein is te dood hiervoor
-    'buiten: for lijn in input {
+use crate::day7::TakenInputs::{Gemiddelde, Offset};
+
+fn determinant_matrix(matrix: &Vec<Vec<f32>>) -> Option<f32> {
+    //doe dit recursief (steeds kleinere matrices oplossen o.b.v. originele matrix). gekozen lijn boeit ook niet, dus we gaan gwn de bovenste lijn pakken. 
+    //eerst veiligheids checks: beide vectoren moeten even lang zijn, anders is er oneindig/geen antwoorden EN 
+    if matrix.len() == matrix[0].len() || matrix.len()<=1 {
+        return None;
+    }
+    let mut nieuw_matrix: Vec<Vec<f32>> = Vec::new();
+    //de rij blijft altijd hetzelfde! de kollomn verplaatst
+    let mut uitkomst = 0_f32;
+    for i in 0..matrix.len() {
+        //als er wordt vermenigvuldigt met 0, kan dit allemaal geskipt wordne
+        if matrix[0][i] == 0_f32 {
+            return Some(0_f32);
+        }
+        //maak een nieuw matrix voor de recursieve functie, maar moet index i negeren
+        for j in i+1..matrix.len() {
+            nieuw_matrix.push(Vec::new());
+            for k in 0..matrix[j].len() {//j zou hetzelfde lengte moeten zijn als 0, maar consistentie 
+                if k == i {
+                    continue;
+                }
+                nieuw_matrix[j].push(matrix[j][k]);
+            }
+        }
+        //nieuwe (kleinere) matrix gemaakt. nu de uitkomst berekenen!
+        //hopelijk (-1)^0 = 1, (-1)^1 = -1, (-1)^2 = 1, etc. 
+        uitkomst += (-1_f32).powf(i as f32) * matrix[0][i] * determinant_matrix(&nieuw_matrix)?;
+    }
+    Some(uitkomst)
+}
+
+enum TakenInputs<'a> {
+    Offset([&'a str;2], (f32, f32)),
+    Gemiddelde([&'a str;3]),
+}
+
+pub fn taak2(input: &Vec<&str>, eind_woord: &str) -> Option<(i32, i32)> {
+    //eerste taak is om de inputs verdelen naar de enum. m.b.v. enum is het velen malen makkelijker om daarna de matrix in te vullen. 
+    let mut bekende_coordinaten: HashMap<_, (f32, f32)> = HashMap::new();
+    let mut sommen = Vec::new();
+    for lijn in input {
         let mut iterator = lijn.split(" ");// misschien hier ook splitsen voor de letter ',' scheelt like 1-2 lijnen later en meer gebruik van .skip(n).
-        let mut iterator2 = iterator.clone().collect::<String>().split(|c: &str| c == "isat" || c == "is" || c == "isbetween" || c == "from" || c == "and");//heeft punten en coördinaten
-        let mut vector = iterator2.collect::<Vec<&str>>();
-        
-        let Some(woord) = iterator.next()  else {
-            continue 'buiten;
-        };
-        if woord != eind_woord {
-            // call de recursieve functie
-            continue 'buiten;
+        let punt1 = iterator.next()?;
+        iterator.next();//geskipte woord is 'is'. 
+        let instructie = iterator.next()?;//De volgende woord moet ook bestaan, maar return wel direct als een None gevonden is. 
+        /* dit kan 3 verschillende strings zijn: 
+         *    'at' geeft de coördinaat (volgende is x,y)
+         *    direct een coördinaat (x,y van X)
+         *    'between' tussen twee punten (X and Y)
+         *  */
+        //  println!("instructie: {}", instructie);
+         match instructie {
+            "at" => {
+                let coordinaten: Vec<&str> = iterator.next().unwrap().split(",").collect();
+                bekende_coordinaten.insert(punt1, (coordinaten[0].parse::<f32>().unwrap(), coordinaten[1].parse::<f32>().unwrap()));
+            }
+            "between" => {
+                let punt2 = iterator.next()?; // als ik hier al een None krijg, dan kan ik zoiezo niet door. 
+                iterator.next();//skip de woord 'and'
+                let punt3 = iterator.next()?;
+                sommen.push(TakenInputs::Gemiddelde([punt1, punt2, punt3]));
+            }
+            //er zijn alleen de derde mogelijkheid, kan veel verschillende strings zijn (elk mogelijk getal,elk mogelijk getal), maak dit de 'normaal case'
+            //de aanname is nu dus dat de inputs correct zijn!!
+            _ => {
+                let offset_coordinaat_s = instructie.split(",").collect::<Vec<&str>>();
+                iterator.next(); // text is from;
+                sommen.push(TakenInputs::Offset([punt1, iterator.next().unwrap()], (offset_coordinaat_s[0].parse::<f32>().unwrap(), offset_coordinaat_s[1].parse::<f32>().unwrap())));
+            }
         }
     }
+    //ok, nu gaan we de mega matrix maken. 
+    //voor het opbouwen van de matrix, moet de precieze index onthouden worden. om dit te doen, wordt een hashmap gebruikt
+    let mut index_matrix: HashMap<_, usize> = HashMap::new();
+    let mut matrix_x: Vec<Vec<f32>> = Vec::new();
+    let mut matrix_y: Vec<Vec<f32>> = Vec::new();
+    let mut vector_output: Vec<[f32;2]> = Vec::new();
+    let mut index = 1;
+    index_matrix.insert(eind_woord, 0); // X zit altijd in de eerste rij/kolom. maakt het makkelijk om de output te berekenen. 
+    for (inner_index, taak) in sommen.iter().enumerate() {
+        if matrix_x.is_empty() {
+            matrix_x.push(vec![0_f32;1]);
+            matrix_y.push(vec![0_f32;1]);
+        }
+        else {
+            matrix_x.push(vec![0_f32;matrix_x[0].len()]);
+            matrix_y.push(vec![0_f32;matrix_x[0].len()]);
+        }
+        let mut output = [0_f32;2];
+        match taak {
+            //prefill de buffer met nullen. 
+            Offset(punten, (offsetx, offsety)) => {
+                output[0] = *offsetx;
+                output[1] = *offsety;
+                //normaal punt1 = punt2 + offset (x en y), dus offset = punt1 - punt2 als ik een punt vind, dan plaatsen we de punt naar voren.
+                for (i, punt) in punten.iter().enumerate() {
+                    let coordinaat = bekende_coordinaten.get(punt);
+                    match coordinaat {
+                        Some((x, y)) => {
+                            if i == 0 {
+                                output[0] -= x;
+                                output[1] -= y;
+                            }
+                            else {
+                                output[0] += x;
+                                output[1] += y;
+                            }
+                        },
+                        //als de output niet bekend is, dan moet het in de matrix.
+                        None => {
+                            let index_o = index_matrix.get(punt);
+                            match index_o {
+                                Some(index_outer) => {
+                                    //zit al in de buffer, dus gwn invullen
+                                    if i == 0 {
+                                        matrix_x[inner_index][*index_outer] = 1_f32;
+                                        matrix_y[inner_index][*index_outer] = 1_f32;
+                                    }
+                                    else {
+                                        matrix_x[inner_index][*index_outer] = -1_f32;
+                                        matrix_y[inner_index][*index_outer] = -1_f32;
+                                    }
+                                }
+                                
+                                None => {
+                                    for i in 0..matrix_x.len() {
+                                        matrix_x[i].push(0_f32);
+                                        matrix_y[i].push(0_f32);
+                                    }
+                                    if i == 0 {
+                                        matrix_x[inner_index].push(1_f32);
+                                        matrix_y[inner_index].push(1_f32);
+                                    }
+                                    else {
+                                        matrix_x[inner_index].push(-1_f32);
+                                        matrix_y[inner_index].push(-1_f32);
+                                    }
+                                    index_matrix.insert(punt, index);
+                                    index += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+                vector_output.push(output);
+            }
+            Gemiddelde(punten) => {
+                //normaal punt1 = punt2*1/2 + punt3*1/2, dus 0 = punt2*1/2 + punt3*1/2 - punt1
+                for (i, punt) in punten.iter().enumerate() {
+                    let coordinaat = bekende_coordinaten.get(punt);
+                    match coordinaat {
+                        Some((x, y)) => {
+                            if i == 0 {
+                                output[0] += x;
+                                output[1] += y;
+                            }
+                            else {
+                                output[0] -= x * 0.5_f32;
+                                output[1] -= y * 0.5_f32;
+                            }
+                        },
+                        //als de output niet bekend is, dan moet het in de matrix.
+                        None => {
+                            let index_o = index_matrix.get(punt);
+                            match index_o {
+                                Some(index_outer) => {
+                                    if i == 0 {
+                                    //zit al in de buffer, dus gwn invullen
+                                        matrix_x[inner_index][*index_outer] = -1_f32;
+                                        matrix_y[inner_index][*index_outer] = -1_f32;
+                                    }
+                                    else {
+                                        matrix_x[inner_index][*index_outer] = 0.5_f32;
+                                        matrix_y[inner_index][*index_outer] = 0.5_f32;
+                                    }
+                                }
+                                None => {
+                                    for i in 0..matrix_x.len() {
+                                        matrix_x[i].push(0_f32);
+                                        matrix_y[i].push(0_f32);
+                                    }
+                                    if i == 0 {
+                                        matrix_x[inner_index].push(-1_f32);
+                                        matrix_y[inner_index].push(-1_f32);
+                                    }
+                                    else {
+                                        matrix_x[inner_index].push(0.5_f32);
+                                        matrix_y[inner_index].push(0.5_f32);
+                                    }
+                                    index_matrix.insert(punt, index);
+                                    index += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+                vector_output.push(output);
+            }
+        }
+    }
+    //eeh, nu heb ik de matrix lmao
+    //X is in (0, 0), dus in matrix (1, 1). om de antwoord van X te bepalen, moet Det1/Det, dus normale determinant van de matrix en Det1 = determinant van de matrix, maar kollom1 vervangen
+    let determinant = [determinant_matrix(&matrix_x)?, determinant_matrix(&matrix_y)?];
+    println!("matrix rijen: {}, matrix kolommen: {}", matrix_x.len(), matrix_x[0].len());
+    for i in 0..matrix_x[0].len() {
+        matrix_x[0][i] = vector_output[i][0];
+        matrix_y[0][i] = vector_output[i][1];
+    }
+    let determinant1 = [determinant_matrix(&matrix_x)?, determinant_matrix(&matrix_y)?];
+    Some(((determinant1[0]/determinant[0]) as i32, (determinant1[1]/determinant[1]) as i32))
 }
 
 #[cfg(test)]

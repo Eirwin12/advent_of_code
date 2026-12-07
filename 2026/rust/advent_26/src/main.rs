@@ -2,19 +2,17 @@
 
 use core::panic;
 
-use crate::day7::{get_input, taak1};
-
 mod day7;
 // mod day3;
 // use crate::day1::{get_input, taak2, multiply_list};
 
 fn main() {
     use std::time::Instant;
-    let input = get_input("../inputDay7.txt");
+    let input = day7::get_input("../inputDay7.txt");
     let input = input.lines().collect::<Vec<&str>>();
     let now = Instant::now();
     {
-        let Some(antwoord) = taak1(&input, "X") else {panic!("dit hoort niet te gebeuren!")};
+        let Some(antwoord) = day7::taak2(&input, "X") else {panic!("dit hoort niet te gebeuren!")};
         println!("antwoord: ({}, {})", antwoord.0, antwoord.1);
         // println!("{antwoord}");
     }
