@@ -21,7 +21,7 @@ pub enum InstructieUitvoeren {
     Backspace,
 }
 // use substring::substring;
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 
 impl Dag5 {
     pub fn vul_instructies(&mut self) { 
@@ -66,7 +66,7 @@ impl Dag5 {
     }
 
     fn instructies_uitvoeren(&self, uit_te_voeren_instr: &Vec<InstructieUitvoeren>, start: u32) -> u32{
-        println!("uit te voeren instructies: {:?}", uit_te_voeren_instr);
+        // println!("uit te voeren instructies: {:?}", uit_te_voeren_instr);
 
         let mut uitkomst = start;
         for instructie in uit_te_voeren_instr {
@@ -119,7 +119,7 @@ impl Dag5 {
             }
             // println!("tussen output: {}", uitkomst);
         }
-        println!("uitkomst: {uitkomst}");
+        // println!("uitkomst: {uitkomst}");
         u32::try_from(uitkomst).ok().unwrap()
     }
     pub fn taak1(&self) -> u32{
@@ -193,35 +193,23 @@ impl Dag5 {
     }
 
     pub fn taak2(&self, max_digits: u32) -> u32 {
-        let mut gezien_uitkomst: Vec<u32> = Vec::new();
-        gezien_uitkomst.push(0);
-        //eerste loop om de set te vullen
-        for instructie in &self.instructies {
-            let temp = self.instructies_uitvoeren(&vec![*instructie], self.start_nummer);
-            if !gezien_uitkomst.contains(&temp) {
-                gezien_uitkomst.push(temp);
-            }
-        }
-        let mut index = 0;
-        loop {
+        let mut gezien_uitkomst: HashSet<u32> = HashSet::new();
+        let mut nieuwe_waarden: VecDeque<u32> = VecDeque::new();
+        let mut uitkomst = self.start_nummer;
+        gezien_uitkomst.insert(self.start_nummer);
+        nieuwe_waarden.push_back(self.start_nummer);
+        while nieuwe_waarden.len() > 0 {
+            let input = nieuwe_waarden.pop_front().unwrap();//returned altijd iets, omdat ik loop tot de lengte nul (of kleiner) wordt. 
             for instructie in &self.instructies {
-                let temp = self.instructies_uitvoeren(&vec![*instructie], gezien_uitkomst[index]);
-                if gezien_uitkomst.contains(&temp) {
+                let temp = self.instructies_uitvoeren(&vec![*instructie], input);
+                if Dag5::splits_nummers(temp as usize, 10).len() > max_digits as usize || !gezien_uitkomst.insert(temp) {
+                    // println!("{temp} is langer dan {max_digits}");
                     continue;
                 }
-                else if Dag5::splits_nummers(temp as usize, 10).len() > max_digits as usize{
-                    continue;
-                }
-                gezien_uitkomst.push(temp);
+                // println!("{uitkomst} + {temp}");
+                nieuwe_waarden.push_back(temp);
+                uitkomst += temp;
             }
-            index += 1;
-            if index >= gezien_uitkomst.len() {
-                break;
-            }
-        }
-        let mut uitkomst = 0;
-        for nummer in gezien_uitkomst {
-            uitkomst += nummer;
         }
         uitkomst
     }
@@ -266,7 +254,7 @@ use super::*;
     fn test_taak2() {
         let mut input =Dag5 {input: "[9] [*9] [/2] [1->9] [oct] [bksp]".to_string(), instructies: Vec::new(), start_nummer: 0};
         input.vul_instructies();
-        let output = input.taak2(5);
+        let output = input.taak2(4);
         let verwachte_output: u32 = 35332647;
         assert_eq!(output, verwachte_output);
     }
