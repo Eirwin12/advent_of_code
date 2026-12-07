@@ -61,7 +61,26 @@ pub fn taak1(input: &Vec<&str>, eind_woord: &str) -> Option<(i32, i32)> {
          }
     }
     //eindpunt niet in de lijst gevonden
+    println!("geen punt genaamd {eind_woord}");
     None
+}
+
+pub fn taak2(input: &Vec<&str>, eind_woord: &str) -> Option<(i32, i32)> {
+
+    //idk, denk niet dat dit werkt. mijn brein is te dood hiervoor
+    'buiten: for lijn in input {
+        let mut iterator = lijn.split(" ");// misschien hier ook splitsen voor de letter ',' scheelt like 1-2 lijnen later en meer gebruik van .skip(n).
+        let mut iterator2 = iterator.clone().collect::<String>().split(|c: &str| c == "isat" || c == "is" || c == "isbetween" || c == "from" || c == "and");//heeft punten en coördinaten
+        let mut vector = iterator2.collect::<Vec<&str>>();
+        
+        let Some(woord) = iterator.next()  else {
+            continue 'buiten;
+        };
+        if woord != eind_woord {
+            // call de recursieve functie
+            continue 'buiten;
+        }
+    }
 }
 
 #[cfg(test)]

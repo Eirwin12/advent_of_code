@@ -14,7 +14,7 @@ fn main() {
     let input = input.lines().collect::<Vec<&str>>();
     let now = Instant::now();
     {
-        let Some(antwoord) = taak1(&input, "SHOVEL") else {panic!("dit hoort niet te gebeuren!")};
+        let Some(antwoord) = taak1(&input, "X") else {panic!("dit hoort niet te gebeuren!")};
         println!("antwoord: ({}, {})", antwoord.0, antwoord.1);
         // println!("{antwoord}");
     }
