@@ -69,3 +69,5 @@ Testing/
 
 target/
 cargo.lock
+inputDay?.txt
+inputDay??.txt
