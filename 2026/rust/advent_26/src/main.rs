@@ -9,7 +9,7 @@ mod day10;
 
 fn main() {
     use std::time::Instant;
-    let input = day10::get_input("../inputDay10.txt");
+    let input = day10::get_input("../../inputs/inputDay10.txt");
     let input = day10::split_to_regions(&input);
     let now = Instant::now();
     {
