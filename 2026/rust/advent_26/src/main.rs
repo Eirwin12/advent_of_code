@@ -3,7 +3,7 @@
 use core::panic;
 
 // mod day8;
-mod day10;
+mod day11;
 // mod day3;
 // use crate::day1::{get_input, taak2, multiply_list};
 
