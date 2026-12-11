@@ -15,7 +15,7 @@ fn main() {
     {
         // let Some(antwoord) = day7::taak2(&input, "X") else {panic!("dit hoort niet te gebeuren!")};
         // let antwoord = day8::taak1("hqrnpjkg".to_string(), 1244, 16);
-        let antwoord = day11::taak1(&input, 2026);
+        let antwoord = day11::taak2(&input, 2026);
             println!("antwoord: {}", antwoord); 
         // panic!("kan voor 1 robot geen pad vinden");
         // println!("{antwoord}");

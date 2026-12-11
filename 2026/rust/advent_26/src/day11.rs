@@ -63,7 +63,7 @@ pub fn taak1(input: &str, start: i64) -> i64 {
     let mut uitkomst = start;
     for lijn in input.lines() {
         uitkomst = parse_functie(&lijn.split(" ").collect::<Vec<&str>>(), uitkomst);
-        println!("tussenantwoord: {uitkomst}");
+        // println!("tussenantwoord: {uitkomst}");
     }
     uitkomst
 }
@@ -157,36 +157,25 @@ use std::collections::{VecDeque, HashSet};
 
 pub fn taak2(input: &str, eind_waarde: i64) ->u32 {
     let mut input_waarden = VecDeque::new();
-    // let mut bekeken_waarden = HashSet::new();
     input_waarden.push_back(eind_waarde);
-    // bekeken_waarden.insert(eind_waarde);
     let mut aantal = 1;
     for lijn in input.lines().rev() {
-        for _ in 0..aantal {
+        for i in 0..aantal {
             let waarde = input_waarden.pop_front().unwrap();
             let output_waardes = parse_functie_inv(&lijn.split(" ").collect::<Vec<&str>>(), waarde);
             match output_waardes {
-                ResultParse::Antwoord(i) => {
-                    if !input_waarden.contains(&i) {
-                        input_waarden.push_back(i);
-                    }
-                },
+                ResultParse::Antwoord(i) => input_waarden.push_back(i),
                 ResultParse::MeerdereAntwoorden((i, j)) => {
-                    let mut teller_verhogen = false;
-                    if !input_waarden.contains(&i) {
-                        input_waarden.push_back(i);
-                        teller_verhogen = true;
-                    }
-                    if !input_waarden.contains(&j) {
-                        input_waarden.push_back(j);
-                        aantal += if teller_verhogen {1} else {0};
-                    }
+                    input_waarden.push_back(i);
+                    input_waarden.push_back(j);
+                    aantal += 1;
                 }
             }
         }
     }
-    println!("alle outputs: \n{:?}", input_waarden);
-    u32::try_from(input_waarden.len()).unwrap()
+    let waarden: HashSet<&i64> = HashSet::from_iter(input_waarden.iter());
+    // println!("alle outputs: \n{:?}", waarden);
+    u32::try_from(waarden.len()).unwrap()
 }
 
 #[cfg(test)]
