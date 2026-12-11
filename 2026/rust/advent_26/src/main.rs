@@ -9,16 +9,15 @@ mod day11;
 
 fn main() {
     use std::time::Instant;
-    let input = day10::get_input("../../inputs/inputDay10.txt");
-    let input = day10::split_to_regions(&input);
+    let input = day11::get_input("../../inputs/inputDay11.txt");
+    // let input = day10::split_to_regions(&input);
     let now = Instant::now();
     {
         // let Some(antwoord) = day7::taak2(&input, "X") else {panic!("dit hoort niet te gebeuren!")};
         // let antwoord = day8::taak1("hqrnpjkg".to_string(), 1244, 16);
-        if let Some(antwoord) = day10::taak1(&input) {
-            println!("antwoord: {}", antwoord);
-        } 
-        else {panic!("kan voor 1 robot geen pad vinden");}
+        let antwoord = day11::taak1(&input, 2026);
+            println!("antwoord: {}", antwoord); 
+        // panic!("kan voor 1 robot geen pad vinden");
         // println!("{antwoord}");
     }
     // input.vul_instructies();
